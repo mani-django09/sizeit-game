@@ -178,6 +178,10 @@
     if (S.scores[S.i] >= 190) SG.confetti(40);
     S.dirty = true;
     el.nextBtn.focus({ preventScroll: true });
+    // on phones the points and the Next button sit below the board: bring them into view
+    requestAnimationFrame(() => {
+      if (el.reveal.getBoundingClientRect().bottom > innerHeight) el.reveal.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
   }
 
   function renderPips() {
@@ -481,5 +485,33 @@
     if (CATEGORIES.some(c => c.id === q.get('cat'))) { S.cat = q.get('cat'); el.catSelect.value = S.cat; store.set('sg_howbig_cat', S.cat); }
     start(q.get('mode') === 'unlimited' ? 'unlimited' : 'daily');
   }
+  // ---------- Demo ----------
+  // Until a new player first touches anything, the orange thing grows and shrinks by itself,
+  // so it's obvious at a glance that it's meant to be resized. It settles back to its start size.
+  if (!store.get('sg_howbig_touched', false) && S.phase === 'guess' && location.hash !== '#answers') {
+    const wrap = el.board.closest('.board-wrap');
+    const base = S.lr, i0 = S.i, t0 = performance.now();
+    let on = true;
+    wrap.classList.add('demo');
+    el.dragHint.textContent = '👆 Drag to resize';
+    const stop = () => {
+      if (!on) return;
+      on = false;
+      wrap.classList.remove('demo');
+      el.dragHint.textContent = '↔ drag to resize';
+      if (S.i === i0 && S.phase === 'guess') { S.lr = base; el.slider.value = base; S.dirty = true; }
+      store.set('sg_howbig_touched', true);
+    };
+    (function wiggle(t) {
+      if (!on) return;
+      if (S.i !== i0 || S.phase !== 'guess') { stop(); return; }
+      S.lr = base + 0.45 * Math.sin((t - t0) / 420);
+      S.dirty = true;
+      requestAnimationFrame(wiggle);
+    })(t0);
+    // capture phase, so the demo stops before the board, slider or buttons read S.lr
+    ['pointerdown', 'keydown', 'wheel'].forEach(ev => document.addEventListener(ev, stop, { capture: true, once: true }));
+  }
+
   window.__howbig = { S, makePairs, scoreFor };
 })();

@@ -374,7 +374,7 @@
   const isProper = o => isPerson(o) || o.proper || (['landmarks', 'famous'].includes(o.cat) && !COMMON_IN_LANDMARKS.has(o.id)) || PROPER_START.test(o.name);
   const isOne = o => o.one || ['landmarks', 'famous'].includes(o.cat) || o.id === 'titanic';
   const shortName = o => isPerson(o) ? o.name.split(',')[0] : o.name.replace(/ \(.*\)$/, '');
-  const noun = o => { const n = shortName(o); return isProper(o) ? n : n.charAt(0).toLowerCase() + n.slice(1); };
+  const noun = o => { const n = shortName(o); return isProper(o) || /^[A-Z]{2}/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); };
   const theNoun = o => isPerson(o) || o.bare ? shortName(o) : 'the ' + noun(o);
   function weightFact(o, w) {
     if (isPerson(o)) return `${shortName(o)} weighed about ${w}.`;
@@ -608,20 +608,31 @@
     far: [['📍', 'Two cities on a map.'], ['📏', 'Slide or type how far apart they are, in a straight line.'], ['🎯', 'Lock in. Within 5% scores full points.']],
     number: [['❓', 'Each question has a real-world number for an answer.'], ['🎚️', 'Slide, tap − and +, or type your guess (1.5k and 3 million work).'], ['🎯', 'Lock in. Within 5% scores full points.']]
   };
+  // Shown inline above the board, never as a popup: the game stays visible and playable from the first second.
+  // It goes away on ✕ or on the first answer, and stays away once dismissed.
   function intro(id) {
     const steps = HOWTO[id];
     if (!steps || location.hash === '#answers' || window.top !== window || store.get('sg_intro_' + id, false)) return;
-    store.set('sg_intro_' + id, true);
-    const g = SITE.games.find(x => x.id === id);
-    const dlg = document.createElement('dialog');
-    dlg.className = 'intro-dlg';
-    dlg.innerHTML = `<div class="kicker">How to play</div><h2>${esc(g ? g.name : '')}</h2>
-      <ol class="intro-steps">${steps.map(([e, t], i) => `<li style="--d:${i * 0.7}s"><span class="ie">${e}</span><span>${t}</span></li>`).join('')}</ol>
-      <div class="intro-bar"><i></i></div>
-      <form method="dialog"><button class="primary big">Let's play →</button></form>`;
-    document.body.appendChild(dlg);
-    dlg.addEventListener('close', () => dlg.remove());
-    dlg.showModal();
+    const game = document.getElementById('game');
+    if (!game || game.querySelector('.coach')) return;
+    const box = document.createElement('div');
+    box.className = 'coach';
+    box.innerHTML = `<div class="coach-head"><b>How to play</b><span>· 3 quick steps</span><button type="button" class="coach-x" aria-label="Hide tips">✕</button></div>
+      <ol class="coach-steps">${steps.map(([e, t], i) => `<li style="--d:${i * 0.25}s"><span class="ie">${e}</span><span>${t}</span></li>`).join('')}</ol>`;
+    game.prepend(box);
+    const done = () => {
+      store.set('sg_intro_' + id, true);
+      box.classList.add('out');
+      setTimeout(() => box.remove(), 250);
+      game.removeEventListener('click', onClick, true);
+    };
+    // the first press of an answer or Lock in button means they've got it
+    const onClick = e => {
+      const b = e.target.closest('button');
+      if (b && !b.classList.contains('step') && !b.classList.contains('coach-x') && !b.closest('.coach')) done();
+    };
+    box.querySelector('.coach-x').addEventListener('click', done);
+    game.addEventListener('click', onClick, true);
   }
 
   const ICONS = {

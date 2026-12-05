@@ -46,6 +46,7 @@
       <div>
         <span class="eyebrow"><span class="dot"></span><span id="dailyChip">Today's puzzles are live</span></span>
         <h1>How big is it, <span class="hl">really?</span><span class="h1-sub">Free daily size, weight and number games</span></h1>
+        <div class="qq" id="qq" aria-live="polite"></div>
         <p class="lead">Quick daily games about the real size and weight of things. Whales, dinosaurs, planets, monuments, cricket balls and jumbo jets. Two minutes a day, no sign-up.</p>
         <div class="cta">
           <a class="primary big" href="size-it-up/">Play How Big? →</a>
@@ -153,6 +154,46 @@
         { o: O('giraffe'), cls: 'ob', label: 'Giraffe' },
         { o: O('car'), cls: 'oa', label: 'Car' }
       ], { w: 560, h: 300, gap: 14, labels: true, ruler: true, top: 6 });
+
+      // Quick question: one tap, right in the hero, so a visitor is playing before they decide to leave
+      (() => {
+        const box = document.getElementById('qq');
+        const pool = OBJECTS.filter(o => o.kg);
+        const r = SG.rng('qq-' + today);
+        let n = 0, streak = 0;
+        const pickPair = () => {
+          for (let g = 0; g < 500; g++) {
+            const a = pool[Math.floor(r() * pool.length)], b = pool[Math.floor(r() * pool.length)];
+            const ratio = Math.max(a.kg / b.kg, b.kg / a.kg);
+            if (a !== b && ratio >= 1.3 && ratio <= 25) return r() < 0.5 ? [a, b] : [b, a];
+          }
+          return [pool[0], pool[1]];
+        };
+        const ask = () => {
+          const [a, b] = pickPair();
+          n++;
+          box.innerHTML = `<div class="qq-head"><span class="qq-tag">Quick question${n > 1 ? ` #${n}` : ''}</span><b>Which is heavier?</b>${streak > 1 ? `<span class="qq-streak">🔥 ${streak} in a row</span>` : ''}</div>
+            <div class="qq-opts">${[a, b].map((o, i) => `<button type="button" class="qq-opt" data-i="${i}">${shapeSvg(o, 'qq-fig')}<span>${esc(o.name)}</span></button>`).join('')}
+              <span class="qq-or">or</span></div>
+            <div class="qq-out" hidden></div>`;
+          const btns = box.querySelectorAll('.qq-opt');
+          btns.forEach(btn => btn.addEventListener('click', () => {
+            const pick = +btn.dataset.i, win = (a.kg > b.kg ? 0 : 1);
+            const ok = pick === win;
+            streak = ok ? streak + 1 : 0;
+            btns.forEach((x, i) => { x.disabled = true; x.classList.add(i === win ? 'win' : 'lose'); x.insertAdjacentHTML('beforeend', `<em>${esc(fmtKg([a, b][i].kg))}</em>`); });
+            const heavy = [a, b][win], light = [a, b][1 - win];
+            const times = heavy.kg / light.kg;
+            const out = box.querySelector('.qq-out');
+            out.innerHTML = `<p><b class="${ok ? 'qq-ok' : 'qq-no'}">${ok ? 'Correct! 🎉' : 'Not quite!'}</b> ${esc(heavy.name)} is about ${times < 10 ? times.toFixed(1) : Math.round(times)}× heavier.</p>
+              <div class="qq-cta"><a class="primary" href="which-is-heavier/">Play 10 more →</a><button type="button" class="secondary" id="qqNext">Another one</button></div>`;
+            out.hidden = false;
+            if (ok) SG.confetti && SG.confetti(18);
+            document.getElementById('qqNext').addEventListener('click', ask);
+          }));
+        };
+        ask();
+      })();
 
       // Daily chip and countdown
       document.getElementById('dailyChip').textContent = `Daily #${dayNumber(today)} is live`;
