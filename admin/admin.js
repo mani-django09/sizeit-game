@@ -327,7 +327,7 @@
         <div class="card kpi hero"><div class="label"><span class="live-dot"></span> Live now</div><div class="value">${nf(k.live)}</div><div class="sub">players in the last 5 minutes</div><div class="ico">⚡</div></div>
         <div class="card kpi"><div class="label">Players today ${delta(k.players_today, k.players_yesterday)}</div><div class="value">${nf(k.players_today)}</div><div class="sub">${nf(k.new_today)} new · ${nf(k.sessions_today)} visits</div><div class="ico">👥</div></div>
         <div class="card kpi c2"><div class="label">Games finished today ${delta(k.games_today, k.games_yesterday)}</div><div class="value">${nf(k.games_today)}</div><div class="sub">${nf(k.views_today)} page views today</div><div class="ico">🏁</div></div>
-        <div class="card kpi c3"><div class="label">Avg. visit length</div><div class="value">${k.avg_session_min == null ? '–' : nf(k.avg_session_min)}<small style="font-size:1rem"> min</small></div><div class="sub">${range}</div><div class="ico">⏱️</div></div>
+        <div class="card kpi c3"><div class="label">Typical visit length</div><div class="value">${k.avg_session_min == null ? '–' : nf(k.avg_session_min)}<small style="font-size:1rem"> min</small></div><div class="sub">${range}</div><div class="ico">⏱️</div></div>
       </div>
       <div class="grid g-kpi">
         <div class="card kpi"><div class="label">Players, ${range}</div><div class="value">${nf(k.players_range)}</div><div class="sub">${nf(k.new_range)} new · ${returning}% came back</div><div class="ico">📈</div></div>

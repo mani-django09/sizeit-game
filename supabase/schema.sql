@@ -333,10 +333,15 @@ begin
       select device, (min(created_at) at time zone p_tz)::date as first_day
       from activity_events where device in (select device from ev) group by device
     ),
+    -- Active time per visit: the gaps between consecutive events, each capped at 5 minutes, so a tab left open
+    -- or a long pause isn't counted as playing. Visits with a single event have no length and are left out.
+    gaps as (
+      select session,
+             least(extract(epoch from created_at - lag(created_at) over (partition by session order by created_at)), 300) as secs
+      from ev where session is not null
+    ),
     sess as (
-      select extract(epoch from max(created_at) - min(created_at)) / 60 as mins
-      from ev where session is not null group by session
-      having count(*) > 1 and max(created_at) - min(created_at) < interval '6 hours'   -- leave out tabs left open for days
+      select sum(secs) / 60 as mins from gaps where secs is not null group by session
     )
     select json_build_object(
       'today', today, 'since', since, 'days', d, 'tz', p_tz,
@@ -355,7 +360,7 @@ begin
         'games_range',       (select count(*) from ev where event = 'game_end'),
         'views_range',       (select count(*) from ev where event = 'page_view'),
         'sessions_range',    (select count(distinct session) from ev),
-        'avg_session_min',   (select round(avg(mins)::numeric, 1) from sess),
+        'avg_session_min',   (select round((percentile_cont(0.5) within group (order by mins))::numeric, 1) from sess)   -- median, so one long visit can't skew it,
         'players_all',       (select count(distinct device) from activity_events where device not in (select device from admin_ignored)),
         'events_all',        (select count(*) from activity_events where device not in (select device from admin_ignored)),
         'ignored',           (select count(*) from admin_ignored),
