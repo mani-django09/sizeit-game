@@ -360,7 +360,7 @@ begin
         'games_range',       (select count(*) from ev where event = 'game_end'),
         'views_range',       (select count(*) from ev where event = 'page_view'),
         'sessions_range',    (select count(distinct session) from ev),
-        'avg_session_min',   (select round((percentile_cont(0.5) within group (order by mins))::numeric, 1) from sess)   -- median, so one long visit can't skew it,
+        'avg_session_min',   (select round((percentile_cont(0.5) within group (order by mins))::numeric, 1) from sess),   -- median, so one long visit can't skew it
         'players_all',       (select count(distinct device) from activity_events where device not in (select device from admin_ignored)),
         'events_all',        (select count(*) from activity_events where device not in (select device from admin_ignored)),
         'ignored',           (select count(*) from admin_ignored),
